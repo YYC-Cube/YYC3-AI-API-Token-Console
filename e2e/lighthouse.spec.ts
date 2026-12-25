@@ -12,7 +12,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { expect, test } from "@playwright/test";
+import { chromium, expect, test } from "@playwright/test";
 
 /** 各平台 playwright 默认浏览器缓存目录（macOS: ~/Library/Caches，Linux: ~/.cache，Windows: %LOCALAPPDATA%） */
 function playwrightCacheDir(): string {
@@ -24,11 +24,17 @@ function playwrightCacheDir(): string {
 
 /** 在 playwright 缓存中解析 Chrome for Testing 主二进制 (版本随 @playwright/test 锁定) */
 function resolveChrome(): string {
+  // 优先由 playwright 自己解析（平台+版本目录名自动跟随，如 Linux 1.63 起为 chrome-linux64/chrome）
+  const byPlaywright = chromium.executablePath();
+  if (existsSync(byPlaywright)) return byPlaywright;
+  // 回退：扫描缓存目录（兼容旧版目录布局）
   const cache = playwrightCacheDir();
   for (const d of readdirSync(cache)) {
     if (!d.startsWith("chromium-")) continue;
     for (const cand of [
       join(cache, d, "chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"),
+      join(cache, d, "chrome-linux64/chrome"),
+      join(cache, d, "chrome-linux-arm64/chrome"),
       join(cache, d, "chrome-linux/chrome"),
       join(cache, d, "chrome-win/chrome.exe"),
     ]) {
