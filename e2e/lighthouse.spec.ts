@@ -14,9 +14,17 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 
+/** 各平台 playwright 默认浏览器缓存目录（macOS: ~/Library/Caches，Linux: ~/.cache，Windows: %LOCALAPPDATA%） */
+function playwrightCacheDir(): string {
+  if (process.env.PLAYWRIGHT_BROWSERS_PATH) return process.env.PLAYWRIGHT_BROWSERS_PATH;
+  if (process.platform === "darwin") return join(homedir(), "Library/Caches/ms-playwright");
+  if (process.platform === "win32") return join(process.env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), "ms-playwright");
+  return join(homedir(), ".cache", "ms-playwright");
+}
+
 /** 在 playwright 缓存中解析 Chrome for Testing 主二进制 (版本随 @playwright/test 锁定) */
 function resolveChrome(): string {
-  const cache = join(homedir(), "Library/Caches/ms-playwright");
+  const cache = playwrightCacheDir();
   for (const d of readdirSync(cache)) {
     if (!d.startsWith("chromium-")) continue;
     for (const cand of [

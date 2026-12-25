@@ -219,7 +219,11 @@ expectIntercepted(
 // ── 探针 20: coverage 阈值执法 (阈值抬至 100, 单文件子集必不达) ──
 {
   // 与生产同执链 (vitest thresholds 强制): 覆盖率退化在真实门禁同样 exit≠0 (R8 判例 78.3% 阻断)
-  const r20 = run("pnpm exec vitest run src/app/__tests__/http.test.ts --coverage --coverage.thresholds.lines=100 --coverage.thresholds.branches=100 --coverage.reporter=text-summary");
+  // 探针用独立 reportsDirectory: 其 --coverage.reporter=text-summary 不得覆盖主覆盖率产物
+  // (coverage/coverage-summary.json 是 smart-audit 四指标复核的输入，曾被探针清掉导致 ENOENT)
+  const PROBE_COV = "node_modules/.cache/guardrail-probe-coverage";
+  const r20 = run(`pnpm exec vitest run src/app/__tests__/http.test.ts --coverage --coverage.thresholds.lines=100 --coverage.thresholds.branches=100 --coverage.reporter=text-summary --coverage.reportsDirectory=${PROBE_COV}`);
+  rmSync(PROBE_COV, { recursive: true, force: true });
   results.push({ name: "coverage 阈值执法样本", ok: r20.exit !== 0, detail: r20.exit !== 0 ? `已拦截 (exit ${r20.exit})` : "⚠️ 未拦截 — 门禁失效!", output: r20.output });
 }
 
