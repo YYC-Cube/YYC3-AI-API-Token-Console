@@ -24,11 +24,15 @@ const alias = { "@": path.resolve(__dirname, "./src") };
 // CI 无 .env 本就处于此基线, 本地从此与 CI 同基线; 测试自需变量走 test.env 注入
 // (运行时合并 {...viteEnv, ...test.env} 不受 envPrefix 限制)。
 const TEST_ENV_PREFIX = "__yyc3_test_no_load__";
+// vitest 4 projects 模式不继承根级 test.testTimeout（实测仍为默认 5000ms），
+// 各 project.test 必须显式声明；CI 慢机型上 FamilyEntertainment 等 jsdom 用例曾超 5s 超时。
+const TEST_TIMEOUT = 15000;
 
 export default defineConfig({
   test: {
     globals: false,
-    testTimeout: 10000,
+    // 注: 根级 testTimeout 不会被 projects 继承（见 TEST_TIMEOUT 注释），以各 project 为准
+    testTimeout: TEST_TIMEOUT,
     // 并发收敛 (S4 留账落地, 2026-10-16): 多 worker 满并行 (16 核) 曾现一次性 16 用例
     // 并发资源竞争 (单 worker 全套绿 + 嫌疑文件串行 3 连绿定性, R3 判例); 封顶 8 平衡
     // 速度与稳定性, 本地/CI 同值 (本地绿=CI 绿红线)。若再现有界并发竞争, 收紧至 4 或
@@ -41,6 +45,7 @@ export default defineConfig({
           include: ["src/app/__tests__/*.test.{tsx,jsx}"],
           exclude: ["src/app/__tests__/**/*.integration.*"],
           environment: "jsdom",
+          testTimeout: TEST_TIMEOUT,
           setupFiles: ["src/app/__tests__/setup.ts"],
         },
         resolve: { alias },
@@ -52,6 +57,7 @@ export default defineConfig({
           include: ["src/app/__tests__/*.test.{ts,js}"],
           exclude: ["src/app/__tests__/**/*.integration.*"],
           environment: "node",
+          testTimeout: TEST_TIMEOUT,
         },
         resolve: { alias },
         envPrefix: TEST_ENV_PREFIX,
@@ -61,6 +67,7 @@ export default defineConfig({
           name: "integration",
           include: ["src/app/__tests__/**/*.integration.test.{ts,tsx}"],
           environment: "node",
+          testTimeout: TEST_TIMEOUT,
           // 双保险: 未显式开启环境变量时整项目跳过 (CI 默认不跑)
           ...(process.env.YYC3_TEST_INTEGRATION === "1" ? {} : { enabled: false }),
         },
