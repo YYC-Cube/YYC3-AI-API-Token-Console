@@ -126,6 +126,7 @@ jobs:
         run: pnpm test:coverage
 
       - name: Upload coverage to Codecov
+        if: github.server_url == 'https://github.com'
         uses: codecov/codecov-action@v5
         with:
           files: coverage/lcov.info
@@ -133,7 +134,7 @@ jobs:
           fail_ci_if_error: false
 
       - name: Upload test results
-        if: always()
+        if: (always()) && github.server_url == 'https://github.com'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: test-results
@@ -141,7 +142,7 @@ jobs:
           retention-days: 30
 
       - name: Upload coverage report
-        if: always()
+        if: (always()) && github.server_url == 'https://github.com'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: coverage-report
@@ -184,6 +185,7 @@ jobs:
   # 3b. E2E (Playwright · console 鉴权链路 ×3 + 路由冒烟)
   # ============================================================
   e2e:
+    if: github.server_url == 'https://github.com'
     name: "🎭 E2E · playwright auth"
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -206,6 +208,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Cache Playwright browsers
+        if: github.server_url == 'https://github.com'
         uses: actions/cache@v5
         with:
           path: ~/.cache/ms-playwright
@@ -218,7 +221,7 @@ jobs:
         run: pnpm test:e2e
 
       - name: Upload Playwright report
-        if: always()
+        if: (always()) && github.server_url == 'https://github.com'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: playwright-report
@@ -287,6 +290,7 @@ jobs:
           echo "✓ Build artifacts clean (no secret patterns in dist/)"
 
       - name: Upload build output
+        if: github.server_url == 'https://github.com'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: build-output

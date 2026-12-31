@@ -51,7 +51,7 @@ jobs:
         run: pnpm smart:audit
 
       - name: Upload audit report (90 天趋势归档)
-        if: always()
+        if: (always()) && github.server_url == 'https://github.com'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: smart-audit-${{ github.run_id }}
@@ -59,7 +59,7 @@ jobs:
           retention-days: 90
 
       - name: Upload coverage detail (辅助趋势)
-        if: always()
+        if: (always()) && github.server_url == 'https://github.com'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: smart-audit-coverage-${{ github.run_id }}

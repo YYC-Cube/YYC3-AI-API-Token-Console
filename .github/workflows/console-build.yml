@@ -48,7 +48,9 @@ jobs:
       - name: Zip
         run: cd dist-console && zip -r ../yyc3-console-${{ github.ref_name }}${{ inputs.note != '' && format('-{0}', inputs.note) || '' }}.zip . && cd ..
 
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+      - name: upload-artifact (GitHub only)
+        if: github.server_url == 'https://github.com'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: yyc3-console-${{ github.ref_name }}${{ inputs.note != '' && format('-{0}', inputs.note) || '' }}
           path: yyc3-console-*.zip
