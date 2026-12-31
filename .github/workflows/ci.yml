@@ -45,15 +45,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
         with:
           version: ${{ env.PNPM_VERSION }}
 
       - name: Setup Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
@@ -72,15 +72,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
         with:
           version: ${{ env.PNPM_VERSION }}
 
       - name: Setup Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
@@ -95,20 +95,21 @@ jobs:
   # 2. 单元测试 + 覆盖率 (80% 门槛)
   # ============================================================
   unit-test:
+    if: github.server_url == 'https://github.com'  # Pages/浏览器/镜像系 action 只在 GitHub 侧
     name: "🧪 Unit Test · vitest + coverage"
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     needs: [typecheck, lint]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
         with:
           version: ${{ env.PNPM_VERSION }}
 
       - name: Setup Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
@@ -125,6 +126,7 @@ jobs:
         run: pnpm test:coverage
 
       - name: Upload coverage to Codecov
+        if: github.server_url == 'https://github.com'
         uses: codecov/codecov-action@v5
         with:
           files: coverage/lcov.info
@@ -132,16 +134,16 @@ jobs:
           fail_ci_if_error: false
 
       - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@v6
+        if: (always()) && github.server_url == 'https://github.com'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: test-results
           path: test-results/
           retention-days: 30
 
       - name: Upload coverage report
-        if: always()
-        uses: actions/upload-artifact@v6
+        if: (always()) && github.server_url == 'https://github.com'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: coverage-report
           path: coverage/
@@ -158,17 +160,18 @@ jobs:
   # 3. 安全扫描 (gitleaks 密钥泄露检测)
   # ============================================================
   security-scan:
+    if: github.server_url == 'https://github.com'  # Pages/浏览器/镜像系 action 只在 GitHub 侧
     name: "🛡️ Security Scan · gitleaks"
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     needs: [typecheck, lint]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           fetch-depth: 0
 
       - name: Secret scan (gitleaks)
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # 2026-10-05 终审: 对齐本地 8.30.1 — action 内置 8.24.3 的 generic-api-key
@@ -182,20 +185,21 @@ jobs:
   # 3b. E2E (Playwright · console 鉴权链路 ×3 + 路由冒烟)
   # ============================================================
   e2e:
+    if: github.server_url == 'https://github.com'
     name: "🎭 E2E · playwright auth"
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     needs: [typecheck, lint]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
         with:
           version: ${{ env.PNPM_VERSION }}
 
       - name: Setup Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
@@ -204,6 +208,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Cache Playwright browsers
+        if: github.server_url == 'https://github.com'
         uses: actions/cache@v5
         with:
           path: ~/.cache/ms-playwright
@@ -216,8 +221,8 @@ jobs:
         run: pnpm test:e2e
 
       - name: Upload Playwright report
-        if: always()
-        uses: actions/upload-artifact@v6
+        if: (always()) && github.server_url == 'https://github.com'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: playwright-report
           path: playwright-report/
@@ -232,15 +237,15 @@ jobs:
     timeout-minutes: 10
     needs: [unit-test, security-scan, e2e]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
         with:
           version: ${{ env.PNPM_VERSION }}
 
       - name: Setup Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
@@ -285,7 +290,8 @@ jobs:
           echo "✓ Build artifacts clean (no secret patterns in dist/)"
 
       - name: Upload build output
-        uses: actions/upload-artifact@v6
+        if: github.server_url == 'https://github.com'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: build-output
           path: dist/

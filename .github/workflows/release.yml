@@ -24,19 +24,20 @@ env:
 
 jobs:
   release-build:
+    if: github.server_url == 'https://github.com'  # Pages/浏览器/镜像系 action 只在 GitHub 侧
     name: "📦 Release Build"
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
         with:
           version: ${{ env.PNPM_VERSION }}
 
       - name: Setup Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
@@ -52,7 +53,7 @@ jobs:
         run: pnpm test:coverage
 
       - name: Secret scan (gitleaks)
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # 与 ci.yml 同款版本对齐 (2026-10-05 终审判例)
@@ -65,7 +66,9 @@ jobs:
       - name: Package dist for release
         run: cd dist && zip -r ../yyc3-ai-api-token-console-${{ github.ref_name }}.zip . && cd ..
 
-      - uses: actions/upload-artifact@v6
+      - name: upload-artifact (GitHub only)
+        if: github.server_url == 'https://github.com'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: release-dist
           path: |
@@ -73,15 +76,16 @@ jobs:
           retention-days: 30
 
   release-publish:
+    if: github.server_url == 'https://github.com'
     name: "🚀 GitHub Release"
     runs-on: ubuntu-24.04
     needs: release-build
     # 说明: 不绑定自定义 environment — 发布记录由 GitHub Release 页承载,
     # 线上 URL 跟踪由 pages.yml 的 github-pages deployment 负责
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
 
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
         with:
           name: release-dist
           path: dist-release/

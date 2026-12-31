@@ -31,15 +31,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
         with:
           version: ${{ env.PNPM_VERSION }}
 
       - name: Setup Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
@@ -51,16 +51,16 @@ jobs:
         run: pnpm smart:audit
 
       - name: Upload audit report (90 天趋势归档)
-        if: always()
-        uses: actions/upload-artifact@v6
+        if: (always()) && github.server_url == 'https://github.com'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: smart-audit-${{ github.run_id }}
           path: smart-audit-report.json
           retention-days: 90
 
       - name: Upload coverage detail (辅助趋势)
-        if: always()
-        uses: actions/upload-artifact@v6
+        if: (always()) && github.server_url == 'https://github.com'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: smart-audit-coverage-${{ github.run_id }}
           path: coverage/coverage-summary.json
